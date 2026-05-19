@@ -1,0 +1,5 @@
+# Apple 文本替换生成的 plist 文件包含个人信息，不应提交到版本控制
+*.plist
+
+# macOS 系统文件
+.DS_Store

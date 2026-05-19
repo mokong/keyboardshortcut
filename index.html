@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apple 文本替换生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #f5f5f7;
+            color: #1d1d1f;
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            color: #86868b;
+            font-size: 15px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+
+        .card h2 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .tips {
+            background: #f0f9ff;
+            border-left: 4px solid #0071e3;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            color: #1d1d1f;
+        }
+
+        .tips ul {
+            margin-left: 18px;
+            margin-top: 6px;
+        }
+
+        .tips li {
+            margin-bottom: 4px;
+        }
+
+        .entry-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+            align-items: center;
+        }
+
+        .entry-row input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 1px solid #d2d2d7;
+            border-radius: 10px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .entry-row input:focus {
+            border-color: #0071e3;
+            box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.15);
+        }
+
+        .entry-row .shortcut-input {
+            flex: 0 0 180px;
+        }
+
+        .entry-row .remove-btn {
+            background: #ff3b30;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .entry-row .remove-btn:hover {
+            background: #d70015;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #0071e3;
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: #0077ed;
+        }
+
+        .btn-secondary {
+            background: #e8e8ed;
+            color: #1d1d1f;
+        }
+
+        .btn-secondary:hover {
+            background: #d2d2d7;
+        }
+
+        .btn-success {
+            background: #34c759;
+            color: #fff;
+        }
+
+        .btn-success:hover {
+            background: #30b350;
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .import-area {
+            width: 100%;
+            min-height: 120px;
+            padding: 14px;
+            border: 1px solid #d2d2d7;
+            border-radius: 10px;
+            font-size: 14px;
+            font-family: "SF Mono", Monaco, monospace;
+            resize: vertical;
+            outline: none;
+        }
+
+        .import-area:focus {
+            border-color: #0071e3;
+            box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.15);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #86868b;
+        }
+
+        .count-badge {
+            display: inline-block;
+            background: #e8e8ed;
+            color: #1d1d1f;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 500;
+            margin-left: 8px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1d1d1f;
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 14px;
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .duplicate-warning {
+            background: #fff3cd;
+            border-left: 4px solid #f5a623;
+            padding: 10px 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            color: #664d03;
+            display: none;
+        }
+
+        .duplicate-warning.show {
+            display: block;
+        }
+
+        @media (max-width: 600px) {
+            .entry-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .entry-row .shortcut-input {
+                flex: 1;
+            }
+
+            .entry-row .remove-btn {
+                align-self: flex-end;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Apple 文本替换生成器</h1>
+            <p>在网页中输入快捷码和对应短语，直接下载可导入的 .plist 文件</p>
+        </header>
+
+        <div class="card">
+            <div class="tips">
+                <strong>使用提示</strong>
+                <ul>
+                    <li><code>shortcut</code>：你输入的快捷码（如 <code>gryx</code>）</li>
+                    <li><code>phrase</code>：系统自动替换出来的完整内容</li>
+                    <li>推荐双字母类别前缀 + 内容缩写（如 <code>gr</code> 个人、<code>hf</code> 回复、<code>xm</code> 项目），纯字母盲打更顺手</li>
+                    <li>重复的 shortcut 会自动去重，保留第一个</li>
+                    <li>支持直接拖拽已有的 <code>.plist</code> 文件到页面导入编辑</li>
+                    <li>生成后拖入 macOS「系统设置 → 键盘 → 文本替换」即可导入</li>
+                </ul>
+            </div>
+
+            <h2>批量导入 <span class="count-badge" id="importBadge">Markdown / CSV / Plist</span></h2>
+            <textarea
+                class="import-area"
+                id="importArea"
+                placeholder="支持粘贴 Markdown 表格或 CSV 格式，例如：&#10;gryx | yourname@example.com&#10;hfsd | 收到，我稍后确认一下。&#10;&#10;或 Markdown 表格：&#10;| shortcut | phrase |&#10;| gryx | yourname@example.com |&#10;| hfsd | 收到，我稍后确认一下。 |"
+            ></textarea>
+            <div class="actions">
+                <button class="btn btn-secondary" onclick="parseImport()">解析导入</button>
+                <button class="btn btn-secondary" onclick="clearImport()">清空</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>条目列表 <span class="count-badge" id="entryCount">0 条</span></h2>
+
+            <div class="duplicate-warning" id="dupWarning"></div>
+
+            <div id="entriesContainer">
+                <div class="empty-state">
+                    暂无条目，请在上方批量导入，或点击下方按钮添加
+                </div>
+            </div>
+
+            <div class="actions">
+                <button class="btn btn-secondary" onclick="addEntry()">+ 添加一行</button>
+                <button class="btn btn-success" onclick="downloadPlist()">下载 .plist 文件</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        let entries = [];
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        function updateEntryCount() {
+            const count = entries.filter(e => e.shortcut.trim() || e.shortcurt.trim()).length;
+            document.getElementById('entryCount').textContent = count + ' 条';
+        }
+
+        function renderEntries() {
+            const container = document.getElementById('entriesContainer');
+            if (entries.length === 0) {
+                container.innerHTML = '<div class="empty-state">暂无条目，请在上方批量导入，或点击下方按钮添加</div>';
+                updateEntryCount();
+                return;
+            }
+
+            container.innerHTML = '';
+            entries.forEach((entry, index) => {
+                const row = document.createElement('div');
+                row.className = 'entry-row';
+                row.innerHTML = `
+                    <input
+                        type="text"
+                        class="shortcut-input"
+                        placeholder="shortcut（如 gryx）"
+                        value="${escapeHtml(entry.shortcut)}"
+                        oninput="updateEntry(${index}, 'shortcut', this.value)"
+                    >
+                    <input
+                        type="text"
+                        placeholder="phrase（替换后的完整内容）"
+                        value="${escapeHtml(entry.shortcurt)}"
+                        oninput="updateEntry(${index}, 'shortcurt', this.value)"
+                    >
+                    <button class="remove-btn" onclick="removeEntry(${index})">删除</button>
+                `;
+                container.appendChild(row);
+            });
+            updateEntryCount();
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function addEntry(shortcut = '', shortcurt = '') {
+            entries.push({ shortcut, shortcurt });
+            renderEntries();
+        }
+
+        function removeEntry(index) {
+            entries.splice(index, 1);
+            renderEntries();
+        }
+
+        function updateEntry(index, field, value) {
+            entries[index][field] = value;
+            updateEntryCount();
+        }
+
+        function parseImport() {
+            const text = document.getElementById('importArea').value.trim();
+            if (!text) {
+                showToast('请输入内容后再解析');
+                return;
+            }
+
+            const lines = text.split(/\r?\n/);
+            const parsed = [];
+            let inTable = false;
+            let shortcutIdx = -1;
+            let shortcurtIdx = -1;
+
+            for (let line of lines) {
+                line = line.trim();
+                if (!line) continue;
+
+                // Markdown 表格行
+                if (line.startsWith('|')) {
+                    const cells = line.split('|').map(c => c.trim()).filter(c => c !== '');
+                    if (!cells.length) continue;
+
+                    // 分隔行 |---|---|
+                    const isSep = cells.every(c => /^:?-{2,}:?$/.test(c));
+                    if (isSep) {
+                        inTable = true;
+                        continue;
+                    }
+
+                    // 表头行
+                    if (!inTable) {
+                        const headers = cells.map(c => c.toLowerCase().replace(/`/g, ''));
+                        if (headers.includes('shortcut') && (headers.includes('shortcurt') || headers.includes('phrase'))) {
+                            shortcutIdx = headers.indexOf('shortcut');
+                            shortcurtIdx = headers.indexOf('shortcurt') >= 0 ? headers.indexOf('shortcurt') : headers.indexOf('phrase');
+                            inTable = true;
+                        }
+                        continue;
+                    }
+
+                    // 数据行
+                    if (inTable && shortcutIdx >= 0 && shortcurtIdx >= 0) {
+                        if (cells.length > Math.max(shortcutIdx, shortcurtIdx)) {
+                            let sc = cells[shortcutIdx].replace(/`/g, '').trim();
+                            let st = cells[shortcurtIdx].replace(/`/g, '').trim();
+                            if (sc && st) parsed.push({ shortcut: sc, shortcurt: st });
+                        }
+                    }
+                    continue;
+                }
+
+                // 简单 CSV / 分隔格式：shortcut | shortcurt
+                const sep = line.includes('\t') ? '\t' : (line.includes('|') ? '|' : (line.includes(',') ? ',' : null));
+                if (sep) {
+                    const parts = line.split(sep).map(p => p.trim()).filter(p => p);
+                    if (parts.length >= 2) {
+                        let sc = parts[0].replace(/`/g, '').trim();
+                        let st = parts[1].replace(/`/g, '').trim();
+                        if (sc && st) parsed.push({ shortcut: sc, shortcurt: st });
+                    }
+                }
+            }
+
+            if (parsed.length === 0) {
+                showToast('未能解析到有效条目，请检查格式');
+                return;
+            }
+
+            // 去重
+            const seen = new Set();
+            const unique = [];
+            const dups = [];
+            for (const item of parsed) {
+                if (seen.has(item.shortcut)) {
+                    dups.push(item.shortcut);
+                    continue;
+                }
+                seen.add(item.shortcut);
+                unique.push(item);
+            }
+
+            entries = unique;
+            renderEntries();
+
+            let msg = `成功导入 ${unique.length} 条`;
+            if (dups.length > 0) {
+                msg += `，已忽略 ${dups.length} 条重复`;
+                const dupWarning = document.getElementById('dupWarning');
+                dupWarning.textContent = '以下 shortcut 重复，已自动忽略后续重复项：' + [...new Set(dups)].join('、');
+                dupWarning.classList.add('show');
+            } else {
+                document.getElementById('dupWarning').classList.remove('show');
+            }
+            showToast(msg);
+        }
+
+        function clearImport() {
+            document.getElementById('importArea').value = '';
+        }
+
+        function buildPlistXML(items) {
+            const escapeXml = (str) => {
+                return str.replace(/&/g, '&amp;')
+                          .replace(/</g, '&lt;')
+                          .replace(/>/g, '&gt;')
+                          .replace(/"/g, '&quot;')
+                          .replace(/'/g, '&apos;');
+            };
+
+            let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
+            xml += `<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n`;
+            xml += `<plist version="1.0">\n`;
+            xml += `<array>\n`;
+
+            for (const item of items) {
+                xml += `    <dict>\n`;
+                xml += `        <key>phrase</key>\n`;
+                xml += `        <string>${escapeXml(item.shortcurt)}</string>\n`;
+                xml += `        <key>shortcut</key>\n`;
+                xml += `        <string>${escapeXml(item.shortcut)}</string>\n`;
+                xml += `    </dict>\n`;
+            }
+
+            xml += `</array>\n`;
+            xml += `</plist>\n`;
+            return xml;
+        }
+
+        function downloadPlist() {
+            const validEntries = entries.filter(e => e.shortcut.trim() && e.shortcurt.trim());
+            if (validEntries.length === 0) {
+                showToast('没有可导出的有效条目');
+                return;
+            }
+
+            const xml = buildPlistXML(validEntries);
+            const blob = new Blob([xml], { type: 'application/xml' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'AppleTextReplacements.plist';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast(`已下载 AppleTextReplacements.plist（${validEntries.length} 条）`);
+        }
+
+        // 支持拖拽导入 plist 文件
+        document.addEventListener('DOMContentLoaded', () => {
+            const dropTarget = document.body;
+
+            dropTarget.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropTarget.style.background = '#e8f4ff';
+            });
+
+            dropTarget.addEventListener('dragleave', () => {
+                dropTarget.style.background = '#f5f5f7';
+            });
+
+            dropTarget.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropTarget.style.background = '#f5f5f7';
+                const files = e.dataTransfer.files;
+                if (files.length === 0) return;
+                const file = files[0];
+                if (!file.name.endsWith('.plist')) {
+                    showToast('请拖入 .plist 文件');
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        const parser = new DOMParser();
+                        const doc = parser.parseFromString(ev.target.result, 'application/xml');
+                        const dicts = doc.querySelectorAll('plist > array > dict');
+                        const parsed = [];
+                        dicts.forEach(dict => {
+                            const keys = dict.querySelectorAll('key');
+                            let shortcut = '';
+                            let phrase = '';
+                            keys.forEach(key => {
+                                const val = key.nextElementSibling;
+                                if (!val) return;
+                                if (key.textContent.trim() === 'shortcut') shortcut = val.textContent;
+                                if (key.textContent.trim() === 'phrase') phrase = val.textContent;
+                            });
+                            if (shortcut && phrase) parsed.push({ shortcut, shortcurt: phrase });
+                        });
+                        if (parsed.length === 0) {
+                            showToast('未从 plist 中解析到有效条目');
+                            return;
+                        }
+                        entries = parsed;
+                        renderEntries();
+                        showToast(`成功导入 ${parsed.length} 条`);
+                    } catch (err) {
+                        showToast('解析 plist 失败：' + err.message);
+                    }
+                };
+                reader.readAsText(file);
+            });
+        });
+
+        // 初始化一行示例
+        addEntry('gryx', 'yourname@example.com');
+        addEntry('hfsd', '收到，我稍后确认一下。');
+    </script>
+</body>
+</html>
